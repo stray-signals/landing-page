@@ -7,9 +7,13 @@
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
-    html, body {
+    html {
       height: 100%;
       background: radial-gradient(circle at 20% 30%, #0a0f0a, #030603);
+    }
+
+    body {
+      min-height: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -20,14 +24,14 @@
     }
 
     /* stray in characters; width follows the height cap so the aspect holds */
-    .stray {
+    .stray-face {
       width: min(100%, 420px, calc(34vh * 68 / 74));
       max-height: 34vh;
       aspect-ratio: 68 / 74;
       position: relative;
       flex: none;
     }
-    .stray canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .stray-face canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
     .meter { font-size: 0.8rem; color: #7f9a77; text-align: center; min-height: 1.2em; flex: none; }
 
@@ -38,6 +42,7 @@
       border: 2px solid #2f4f2f;
       border-radius: 28px;
       padding: 1.5rem;
+      flex: none;
       box-shadow: 0 0 20px rgba(0, 255, 0, 0.15), inset 0 0 10px rgba(0, 20, 0, 0.6);
       position: relative;
     }
@@ -103,6 +108,12 @@
       caret-color: #b8ffa0;
     }
 
+    /* phones: shorter log so the input stays on screen under stray */
+    @media (max-width: 600px) {
+      .output { min-height: 120px; max-height: 30vh; }
+      .terminal { padding: 1rem 1.2rem; }
+    }
+
     /* scrollbar */
     .output::-webkit-scrollbar { width: 6px; }
     .output::-webkit-scrollbar-track { background: #0c100c; }
@@ -110,7 +121,7 @@
   </style>
 </head>
 <body>
-<div class="stray"><canvas id="strayCanvas" role="img" aria-label="stray, barely visible in the static"></canvas></div>
+<div class="stray-face"><canvas id="strayCanvas" role="img" aria-label="stray, barely visible in the static"></canvas></div>
 <div class="meter" id="strayMeter" aria-hidden="true"></div>
 <div class="terminal">
   <div class="output" id="output"></div>
