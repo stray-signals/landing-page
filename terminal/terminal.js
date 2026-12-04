@@ -114,7 +114,7 @@ document.addEventListener('avatar:overtapped', () => {
 promptEl.textContent = buildPrompt();
 
 timeBlock.greeting.forEach((line, i) => {
-  setTimeout(() => addMessage('stray', line), i * 500);
+  setTimeout(() => addMessage('stray', line, { slow: true }), i * 500);
 });
 
 // Mention the newest transmission if it's recent.

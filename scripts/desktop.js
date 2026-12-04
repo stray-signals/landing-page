@@ -2,6 +2,8 @@ import { CRTWindow, WindowManager } from './window.js';
 import { APPS } from './apps.js';
 import { isPhone } from '/shared/screen.js';
 import { openApp } from './app-window.js';
+import { decodeText } from '/shared/decode.js';
+import { initGlyphField } from '/shared/glyph-field.js';
 
 const avatarWin = new CRTWindow('win-avatar');
 const terminalWin = new CRTWindow('win-terminal');
@@ -39,3 +41,15 @@ try {
     if (!isPhone()) openApp(reopen);
   }
 } catch { /* ignore */ }
+
+// decode window titles on open and once on load
+function decodeTitle(winEl) {
+  const title = winEl?.querySelector('.window-title');
+  if (!title) return;
+  decodeText(title, title.getAttribute('aria-label') ?? title.textContent);
+}
+document.addEventListener('window:open', ({ detail }) => decodeTitle(document.getElementById(detail.id)));
+document.querySelectorAll('.crt-window:not(.is-closed)').forEach(decodeTitle);
+
+// glyph field behind the windows
+initGlyphField(document.getElementById('desktop'));

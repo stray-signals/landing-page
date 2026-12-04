@@ -1,3 +1,5 @@
+import { decodeText } from '/shared/decode.js';
+
 // dom references
 export const historyDiv    = document.getElementById('commandHistory');
 export const editableSpan  = document.getElementById('editableSpan');
@@ -5,10 +7,22 @@ export const terminalPanel = document.getElementById('terminalPanel');
 export const promptEl      = document.getElementById('inputPrompt');
 
 // message output
-export function addMessage(sender, text) {
+// Command output decodes fast; pass { slow: true } for the default (greeting) speed.
+function decodeInto(parent, text, slow) {
+  const span = document.createElement('span');
+  parent.appendChild(span);
+  const ms = slow ? undefined : text.length > 600 ? 350 : Math.min(600, 200 + text.length * 6);
+  decodeText(span, text, { ms }).then(() => { historyDiv.scrollTop = historyDiv.scrollHeight; });
+}
+
+export function addMessage(sender, text, { slow = false } = {}) {
   const entry = document.createElement('div');
   entry.className = `history-entry ${sender === 'visitor' ? 'visitor-msg' : 'stray-msg'}`;
-  entry.textContent = sender === 'visitor' ? text : `@stray: ${text}`;
+  if (sender === 'visitor') entry.textContent = text;
+  else {
+    entry.append('@stray: ');
+    decodeInto(entry, text, slow);
+  }
   historyDiv.appendChild(entry);
   historyDiv.scrollTop = historyDiv.scrollHeight;
 }
@@ -17,7 +31,8 @@ export function addMessage(sender, text) {
 export function addCommandLink(text, command, onRun) {
   const entry = document.createElement('div');
   entry.className = 'history-entry stray-msg';
-  entry.textContent = `@stray: ${text}`;
+  entry.append('@stray: ');
+  decodeInto(entry, text, false);
   const link = document.createElement('button');
   link.type = 'button';
   link.className = 'cmd-link';
