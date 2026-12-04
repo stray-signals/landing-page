@@ -11,11 +11,25 @@
       height: 100%;
       background: radial-gradient(circle at 20% 30%, #0a0f0a, #030603);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: safe center;
+      gap: 0.6rem;
       font-family: 'Courier New', 'Fira Code', monospace;
       padding: 1rem;
     }
+
+    /* stray in characters; width follows the height cap so the aspect holds */
+    .stray {
+      width: min(100%, 420px, calc(34vh * 68 / 74));
+      max-height: 34vh;
+      aspect-ratio: 68 / 74;
+      position: relative;
+      flex: none;
+    }
+    .stray canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .meter { font-size: 0.8rem; color: #7f9a77; text-align: center; min-height: 1.2em; flex: none; }
 
     .terminal {
       width: 100%;
@@ -96,6 +110,8 @@
   </style>
 </head>
 <body>
+<div class="stray"><canvas id="strayCanvas" role="img" aria-label="stray, barely visible in the static"></canvas></div>
+<div class="meter" id="strayMeter" aria-hidden="true"></div>
 <div class="terminal">
   <div class="output" id="output"></div>
   <div class="input-row">
@@ -140,6 +156,23 @@
   // state
   let current = 'static';
 
+  // tell the stray canvas where we are
+  function announce(home = false) {
+    document.dispatchEvent(new CustomEvent('stray404', { detail: { room: current, home } }));
+  }
+
+  // move through an exit, if there is one
+  function move(dir) {
+    const next = ROOMS[current].exits[dir];
+    if (next) {
+      current = next;
+      printRoom(current);
+      announce();
+    } else {
+      print('nothing that way. the static thickens.');
+    }
+  }
+
   // output helpers
   const output = document.getElementById('output');
 
@@ -179,6 +212,7 @@
     if (raw === 'transmit' || raw === 'home' || raw === 'signal') {
       if (current === 'tower') {
         print('locking on...');
+        announce(true);
         setTimeout(() => print('signal acquired. returning.'), 600);
         setTimeout(() => { window.location.href = '/'; }, 1800);
       } else {
@@ -191,13 +225,7 @@
     if (goMatch) {
       const dirMap = { n: 'north', s: 'south', e: 'east', w: 'west' };
       const dir = dirMap[goMatch[1]] ?? goMatch[1];
-      const next = ROOMS[current].exits[dir];
-      if (next) {
-        current = next;
-        printRoom(current);
-      } else {
-        print('nothing that way. the static thickens.');
-      }
+      move(dir);
       return;
     }
 
@@ -205,13 +233,7 @@
     if (['north','south','east','west','n','s','e','w'].includes(raw)) {
       const dirMap = { n: 'north', s: 'south', e: 'east', w: 'west' };
       const dir = dirMap[raw] ?? raw;
-      const next = ROOMS[current].exits[dir];
-      if (next) {
-        current = next;
-        printRoom(current);
-      } else {
-        print('nothing that way. the static thickens.');
-      }
+      move(dir);
       return;
     }
 
@@ -235,6 +257,122 @@
   ];
   boot.forEach((l, i) => setTimeout(() => print(l, 'dim'), i * 300));
   setTimeout(() => printRoom('static'), boot.length * 300);
+  announce();
+</script>
+
+<script type="module">
+  import { getEyes } from '/avatar/expressions/eyes.js';
+  import { getMouth } from '/avatar/expressions/mouths.js';
+  import { getFace } from '/avatar/expressions/fullFace.js';
+
+  const COLS = 64, ROWS = 32, PAD = 2;
+  const GC = COLS + PAD * 2, GR = ROWS + PAD * 2 + 1;
+  const DENSE = '@#%&$', MID = ':+=*', NOISE = '.·:-~+=*/\\|';
+  const rnd = s => s[Math.floor(Math.random() * s.length)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // one face per state: grids of '.', '@', '%'
+  const faceOf = (eyes, mouth) => [...getEyes(eyes, 0, 0, false), ...getMouth(mouth, 0)];
+  const STATES = {
+    static: { sig: 0.22, grid: faceOf('glitched', 'open'), label: 'stray, barely visible in the static' },
+    clearing: { sig: 0.55, grid: faceOf('wozzy', 'flat'), label: 'stray, coming through' },
+    tower: { sig: 0.82, grid: getFace('question'), label: 'stray, almost clear' },
+    home: { sig: 1, grid: faceOf('normal', 'flat'), label: 'stray, clear' },
+  };
+  for (const st of Object.values(STATES)) {
+    st.cells = [];
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const c = st.grid[y]?.[x];
+        if (c !== '@' && c !== '%') continue;
+        st.cells.push({ x, y, half: c === '%', ch: rnd(c === '%' ? MID : DENSE) });
+      }
+    }
+  }
+
+  // colours; a theme picked on the main site can set the bright glyphs
+  const COL = { hi: '#b8ffa0', mid: '#8fdf5a', lo: '#3b6132', ghost: '#1f3320' };
+  try {
+    const theme = JSON.parse(sessionStorage.getItem('stray_theme') || 'null');
+    if (theme && typeof theme['--color-primary'] === 'string') COL.hi = theme['--color-primary'];
+  } catch (e) { /* no theme, keep the greens */ }
+
+  const can = document.getElementById('strayCanvas');
+  const ctx = can.getContext('2d');
+  const meter = document.getElementById('strayMeter');
+  let cw = 0, ch = 0;
+
+  function fit() {
+    const dpr = devicePixelRatio || 1, W = can.clientWidth, H = can.clientHeight;
+    can.width = W * dpr;
+    can.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cw = W / GC;
+    ch = H / GR;
+    ctx.font = `${Math.floor(Math.min(ch, cw / 0.6))}px 'Courier New','Liberation Mono',monospace`;
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'center';
+    draw();
+  }
+  new ResizeObserver(fit).observe(can);
+
+  let state = STATES.static, sig = state.sig;
+
+  function draw() {
+    const W = can.clientWidth, H = can.clientHeight;
+    ctx.clearRect(0, 0, W, H);
+    const s = sig, tear = (1 - s) * 0.5;
+    const n = Math.round(s * 10);
+    meter.textContent = `signal ${'▮'.repeat(n)}${'▯'.repeat(10 - n)}`;
+    // row tearing
+    const offs = Array.from({ length: GR }, () => Math.random() < tear * 0.25 ? Math.round((Math.random() - 0.5) * 6) : 0);
+    // background noise
+    ctx.fillStyle = COL.ghost;
+    for (let y = 0; y < GR; y++) {
+      for (let x = 0; x < GC; x++) {
+        if (Math.random() < (1 - s) * 0.22) ctx.fillText(rnd(NOISE), (x + 0.5) * cw, y * ch);
+      }
+    }
+    // stray
+    for (const c of state.cells) {
+      if (Math.random() < 0.03) c.ch = rnd(c.half ? MID : DENSE);
+      if (Math.random() > s + 0.05) continue;
+      const gy = c.y + PAD;
+      ctx.fillStyle = c.half ? COL.lo : COL.hi;
+      ctx.fillText(c.ch, (c.x + PAD + offs[gy] + 0.5) * cw, gy * ch);
+    }
+  }
+
+  // animation loop; paused while the tab is hidden
+  let raf = 0;
+  function frame() {
+    sig += (state.sig - sig) * 0.04;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function start() {
+    if (reduce || document.hidden || raf) return;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
+  document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+
+  // the adventure tells us where stray is
+  document.addEventListener('stray404', e => {
+    const { room, home } = e.detail;
+    state = STATES[home ? 'home' : room] || STATES.static;
+    can.setAttribute('aria-label', state.label);
+    if (reduce) {
+      sig = state.sig;
+      draw();
+    }
+  });
+
+  fit();
+  start();
 </script>
 </body>
 </html>
