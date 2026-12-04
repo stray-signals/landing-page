@@ -3,7 +3,7 @@ import { MODES, generatePalette, normalizeHex } from '../../tools/palette/palett
 
 export default {
   name: 'palette',
-  description: 'make a color palette  palette [#hex] [mode] | saved | apply <n> | reset',
+  description: 'make a palette or recolor the site',
   usage: 'palette [#hex] [mode] | palette saved | apply <n> | reset',
   handler: (args) => {
     const parts = args.trim().split(/\s+/).filter(Boolean);

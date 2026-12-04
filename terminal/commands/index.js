@@ -5,14 +5,11 @@
 
 import whois    from './whois.js';
 import run      from './run.js';
-import login    from './login.js';
 import status   from './status.js';
 import ls       from './ls.js';
 import cd       from './cd.js';
 import cat      from './cat.js';
-import tail     from './tail.js';
 import freq     from './freq.js';
-import transmit from './transmit.js';
 import mentions from './mentions.js';
 import clear    from './clear.js';
 import palette  from './palette.js';
@@ -24,13 +21,10 @@ const commands = [
   ls,
   cd,
   cat,
-  tail,
   freq,
-  transmit,
   mentions,
   clear,
   palette,
-  login,
 ];
 
 export const REGISTRY = new Map(commands.map(cmd => [cmd.name, cmd]));

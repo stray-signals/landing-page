@@ -455,15 +455,6 @@ body {
   50% { opacity: 0; }
 }
 
-/* admin mode */
-.dashboard.admin-mode #win-avatar {
-  display: none;
-}
-.dashboard.admin-mode #win-terminal {
-  left: max(20px, 4vw) !important;
-  width: clamp(400px, 60vw, 800px) !important;
-}
-
 /* modal */
 .modal-overlay {
   position: fixed;

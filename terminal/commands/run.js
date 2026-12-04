@@ -3,7 +3,7 @@ import { APPS }     from '../../scripts/apps.js';
 
 export default {
   name: 'run',
-  description: 'runs a application',
+  description: 'open an app or project',
   usage: 'run <project>',
   handler: (args) => {
     const pipeIdx = args.indexOf('|');

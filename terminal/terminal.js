@@ -1,13 +1,10 @@
 import { REGISTRY }                                          from './commands/index.js';
-import { ADMIN_REGISTRY }                                     from './admin/commands/index.js';
 import { addMessage, addCommandLink, renderSwatches, editableSpan, terminalPanel, promptEl, placeCaretAtEnd } from './terminal.render.js';
 import { paletteToTheme } from '../tools/palette/palette.color.js';
 import { applySiteTheme, resetSiteTheme } from '../tools/palette/palette.theme.js';
 import { resetIdleTimer }                                     from '../avatar/avatar.js';
 import { getTimeBlock, TIME_BLOCKS }                          from '../scripts/time.js';
 import { getCwdString }                                       from './terminal.fs.js';
-import { storePat, clearPat }   from './admin/auth.js';
-import { handleLog }            from './admin/commands/log.js';
 import { openTransmitWindow }   from '../scripts/transmit-window.js';
 import { openApp }              from '../scripts/app-window.js';
 import { loadTransmissions }    from '../tools/transmissions/transmissions.tool.js';
@@ -15,40 +12,10 @@ import { loadTransmissions }    from '../tools/transmissions/transmissions.tool.
 const timeBlock = TIME_BLOCKS[getTimeBlock()];
 const BASE_PROMPT = timeBlock.prompt;
 
-let isAdmin = false;
-
 function buildPrompt() {
   const path = getCwdString();
   return BASE_PROMPT.replace(':~$', `:${path}$`);
 }
-
-function getRegistry() {
-  return isAdmin ? ADMIN_REGISTRY : REGISTRY;
-}
-
-// admin mode
-const dashboard = document.querySelector('.dashboard');
-
-function activateAdmin() {
-  isAdmin = true;
-  dashboard.classList.add('admin-mode');
-  promptEl.textContent = 'root@signal:~$';
-  addMessage('stray', 'admin mode active. type "help" for commands.');
-}
-
-function deactivateAdmin() {
-  isAdmin = false;
-  clearPat();
-  dashboard.classList.remove('admin-mode');
-  promptEl.textContent = buildPrompt();
-  addMessage('stray', 'logged out.');
-  document.dispatchEvent(new CustomEvent('terminal:adminlogout'));
-}
-
-document.addEventListener('terminal:adminlogin', () => {
-  activateAdmin();
-  editableSpan.focus();
-});
 
 // command dispatch
 async function processCommand(input) {
@@ -61,7 +28,7 @@ async function processCommand(input) {
   // preserve case for "run ... | <password>" so a real password isn't mangled
   const args = (name === 'run' && rawArgs.includes('|')) ? rawArgs : rawArgs.toLowerCase();
 
-  const command = getRegistry().get(name);
+  const command = REGISTRY.get(name);
   if (!command) {
     document.dispatchEvent(new CustomEvent('avatar:unknowncommand'));
     addMessage('stray', `command not recognized: "${name}". try "help".`);
@@ -101,8 +68,6 @@ async function processCommand(input) {
     addMessage('stray', responseText);
   }
   else if (result?.action === 'cd')        { promptEl.textContent = buildPrompt(); }
-  else if (result?.action === 'logout')    { deactivateAdmin(); }
-  else if (result?.action === 'adminLog')  { handleLog(addMessage); }
   else if (typeof result === 'string')     { responseText = result; addMessage('stray', result); }
 
   dispatchResponding(responseText);

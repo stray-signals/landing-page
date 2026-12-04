@@ -23,11 +23,6 @@ document.addEventListener('avatar:overtapped', () => {
   if (terminalWin.state === 'closed') terminalWin.open();
 });
 
-// admin mode: hide avatar window
-document.addEventListener('terminal:adminlogin', () => {
-  avatarWin.minimize();
-});
-
 // round trip from an app page: restore theme, reopen the app window
 try {
   const theme = JSON.parse(sessionStorage.getItem('stray_theme') || 'null');

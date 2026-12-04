@@ -72,15 +72,11 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-function isAdminMode() {
-  return document.querySelector('.dashboard')?.classList.contains('admin-mode') ?? false;
-}
-
 function updateIdentityUI(identityEl, authLinkEl) {
   const stray = isStrayAuthed();
   identityEl.textContent = stray ? 'signed in as stray' : getHandle();
   authLinkEl.textContent = stray ? 'sign out' : 'sign in';
-  authLinkEl.style.display = (isAdminMode() || stray) ? '' : 'none';
+  authLinkEl.style.display = stray ? '' : 'none';
 }
 
 async function init() {
@@ -101,8 +97,6 @@ async function init() {
   let lastMessages = [];
 
   updateIdentityUI(identityEl, authLinkEl);
-  document.addEventListener('terminal:adminlogin',  () => updateIdentityUI(identityEl, authLinkEl));
-  document.addEventListener('terminal:adminlogout', () => updateIdentityUI(identityEl, authLinkEl));
 
   await subscribeMessages((messages) => {
     lastMessages = messages;

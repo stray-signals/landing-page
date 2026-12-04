@@ -23,7 +23,7 @@ export default {
   usage: 'whois <entity>',
   handler: (args) => {
     const target = args.trim().toLowerCase();
-    if (!target) return 'whois: missing entity. try "whois stray".';
+    if (!target) return `known entities: ${Object.keys(ENTITIES).join(', ')}\ntry "whois <name>".`;
 
     const lookup = ENTITIES[target];
     if (!lookup)  return `whois: unknown entity "${target}".`;

@@ -4,8 +4,7 @@ import {
   MODES, CVD_TYPES, generatePalette, tints, simulate, inkFor, contrast, normalizeHex,
   hexToHsl, hslToHex, extractPalette, paletteToTheme, toHash, fromHash, formatHex, formatCss, formatJson,
 } from './palette.color.js';
-import { applySiteTheme, resetSiteTheme, getSavedPalettes } from './palette.theme.js';
-import { buildPalette } from '/terminal/admin/commands/theme.js';
+import { applySiteTheme, resetSiteTheme, getSavedPalettes, buildPalette } from './palette.theme.js';
 
 const STATE_KEY = 'stray_palette_state';
 const SAVED_KEY = 'stray_palettes';
