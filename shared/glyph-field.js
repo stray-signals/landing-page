@@ -64,7 +64,7 @@ export function initGlyphField(desktopEl) {
     const buckets = ramp.map(() => []);
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
       const cell = cells[y * cols + x];
-      let k = 0.08 + 0.1 * Math.sin(x * 0.18 + y * 0.27 + t * 0.6 + cell.n) + 0.06 * Math.sin(x * 0.05 - t * 0.3);
+      let k = 0.08 + 0.1 * Math.sin(x * 0.18 + y * 0.27 + t * 0.6 + cell.n) + 0.06 * Math.sin(y * 0.08 - t * 0.5);
       let stir = 0;
       if (ptr) {
         const d = Math.hypot((x * cw - ptr.x) / cw, (y * ch - ptr.y) / ch * 1.8);
@@ -111,6 +111,14 @@ export function initGlyphField(desktopEl) {
   });
   document.addEventListener('pointerleave', () => { ptr = null; });
   document.documentElement.addEventListener('pointerleave', () => { ptr = null; });
+
+  // a click or tap on the bare desktop (not a window or the taskbar) ripples from that spot
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest('.crt-window, #taskbar, button, a, input')) return;
+    const d = desktopEl.getBoundingClientRect();
+    if (e.clientY > d.bottom) return;
+    pulses.push({ x: e.clientX - d.left, y: e.clientY - d.top, t0: t });
+  });
 
   document.addEventListener('window:open', ({ detail }) => {
     const win = document.getElementById(detail.id);
