@@ -71,7 +71,8 @@ async function signIn() {
   const password = process.env.STRAY_PASS || await askHidden('stray password: ');
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${API_KEY}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    // the API key only accepts requests from the site, so send the site's address
+    headers: { 'Content-Type': 'application/json', Referer: 'https://straysignals.dev/' },
     body: JSON.stringify({ email: STRAY_EMAIL, password, returnSecureToken: true }),
   });
   if (!res.ok) fail('sign-in failed. wrong password?');
