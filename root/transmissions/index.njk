@@ -32,6 +32,10 @@ permalink: /transmissions/
     .meta { color: #6cb03e; font-size: 0.85rem; }
     .meta a { color: #6cb03e; text-decoration: none; }
     .meta a:hover { color: #d0ffb0; }
+    .title { color: #b8ffa0; font-weight: bold; margin: 0.4rem 0 0; }
+    .title a { color: #b8ffa0; text-decoration: none; }
+    .title a:hover { color: #d0ffb0; }
+    .redacted { color: #b8ffa0; cursor: help; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
     .copy { margin: 0.5rem 0; font-size: 0.95rem; }
     .target { font-size: 0.85rem; color: #6cb03e; }
     .foot { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #2f4f2f; font-size: 0.85rem; color: #3b6132; }
@@ -50,8 +54,14 @@ permalink: /transmissions/
         <div class="meta">
           <a class="u-url" href="/transmissions/{{ entry.id }}/"><time class="dt-published" datetime="{{ entry.date }}">[{{ entry.date }}]</time></a>
           <span>[{{ entry.type }}]</span>
+          {% if entry.type == 'log' %}<span data-redacted>▓▓▓▓▓▓</span>{% else %}<span>stray</span>{% endif %}
         </div>
+        {% if entry.type == 'log' %}
+        <div class="title"><a class="p-name" href="/transmissions/{{ entry.id }}/">{{ entry.title }}</a></div>
+        <div class="copy">{{ entry.excerpt }}</div>
+        {% else %}
         <div class="e-content copy">{{ entry.copy }}</div>
+        {% endif %}
         {% if entry.url %}
         <div class="target">
           → <a class="{% if entry.type == 'signal' %}u-in-reply-to{% else %}u-bookmark-of{% endif %}" href="{{ entry.url }}">{{ entry.target }}</a>
@@ -64,6 +74,10 @@ permalink: /transmissions/
     <div class="foot">
       <a href="/signal.xml">signal.xml</a> · <a href="/" id="back">← back to the desktop</a>
     </div>
+    <script type="module">
+      import { mountRedacted } from '/shared/redacted.js';
+      mountRedacted();
+    </script>
     <script>
       document.getElementById('back').addEventListener('click', () => {
         try { sessionStorage.setItem('stray_reopen', 'transmissions'); } catch (e) { /* ignore */ }

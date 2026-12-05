@@ -21,18 +21,22 @@ permalink: /signal.xml
 
   {% for entry in sorted %}
   <entry>
-    <title>[{{ entry.type }}] {% if entry.target %}{{ entry.target }}{% else %}void{% endif %}</title>
+    <title>{% if entry.type == 'log' %}{{ entry.title }}{% else %}[{{ entry.type }}] {% if entry.target %}{{ entry.target }}{% else %}void{% endif %}{% endif %}</title>
     <link href="https://straysignals.dev/transmissions/{{ entry.id }}/"/>
     <id>https://straysignals.dev/transmissions/{{ entry.id }}/</id>
     <updated>{{ entry.date | toRfc3339 }}</updated>
     <author>
-      <name>StraySignal</name>
+      <name>{% if entry.type == 'log' %}operator{% else %}StraySignal{% endif %}</name>
       <uri>https://straysignals.dev</uri>
     </author>
+    {% if entry.type == 'log' -%}
+    <content type="html">{{ entry.html | escape }}</content>
+    {%- else -%}
     <content type="text">{{ entry.copy }}{% if entry.url %}
 
 → {{ entry.target }}: {{ entry.url }}{% endif %}{% if entry.signal_sent %}
 → signal sent{% endif %}</content>
+    {%- endif %}
   </entry>
   {% endfor %}
 

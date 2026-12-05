@@ -123,7 +123,8 @@ loadTransmissions().then(([latest]) => {
   if (!latest) return;
   const age = (Date.now() - new Date(latest.date + 'T00:00:00').getTime()) / 86400000;
   if (age > RECENT_DAYS) return;
-  const where = latest.target ? ` ${latest.target}.` : '';
+  const what = latest.type === 'log' ? latest.title : latest.target;
+  const where = what ? ` ${what}.` : '';
   setTimeout(() => addCommandLink(`logged something new.${where}`, 'run transmissions', (cmd) => {
     addMessage('visitor', cmd);
     processCommand(cmd);

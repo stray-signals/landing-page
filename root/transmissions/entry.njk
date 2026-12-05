@@ -10,7 +10,7 @@ permalink: "/transmissions/{{ entry.id }}/"
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>[{{ entry.type }}] {{ entry.target }} - straysignals.dev</title>
+  <title>{% if entry.type == 'log' %}{{ entry.title }}{% else %}[{{ entry.type }}] {{ entry.target }}{% endif %} - straysignals.dev</title>
   <link rel="webmention" href="https://webmention.io/straysignals.dev/webmention">
   <link rel="canonical" href="https://straysignals.dev/transmissions/{{ entry.id }}/">
   <link rel="me" href="https://github.com/stray-signals">
@@ -30,11 +30,56 @@ permalink: "/transmissions/{{ entry.id }}/"
     .copy { margin: 1.5rem 0; font-size: 0.95rem; }
     .target { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #2f4f2f; font-size: 0.85rem; color: #6cb03e; }
     .target a { color: #a0c0e0; }
+    .post { max-width: 640px; margin: 0 auto; }
+    .post .meta { margin-bottom: 0.5rem; }
+    .post h1 { font-size: 1.6rem; line-height: 1.2; margin: 0.25rem 0 1.5rem; color: #b8ffa0; font-weight: bold; }
+    .post h2 { font-size: 1.1rem; margin: 2rem 0 0.5rem; color: #b8ffa0; }
+    .post .e-content p { font-size: 1.03rem; line-height: 1.75; margin: 0 0 1rem; }
+    .post code { background: #0a120a; border: 1px solid #1f3320; padding: 0 4px; }
+    .post pre { background: #0a120a; border: 1px solid #1f3320; padding: 0.75rem 0.9rem; overflow-x: auto; font-size: 0.85rem; }
+    .post pre code { border: 0; padding: 0; background: none; }
+    .reply { margin-top: 2rem; padding: 0.9rem 1rem; border-left: 2px solid #6cb03e; background: #0a120a; }
+    .reply p { margin: 0; font-size: 0.95rem; }
+    .redacted { color: #b8ffa0; cursor: help; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
     .back { margin-top: 3rem; font-size: 0.85rem; color: #3b6132; }
     .back a { color: #6cb03e; }
   </style>
 </head>
 <body>
+  {% if entry.type == 'log' %}
+  <article class="h-entry post">
+
+    <div class="meta">
+      <span>[{{ entry.date }}]</span>
+      <span>[log]</span>
+      <span data-redacted>▓▓▓▓▓▓</span>
+    </div>
+
+    <h1 class="p-name">{{ entry.title }}</h1>
+
+    <div class="e-content">{{ entry.html | safe }}</div>
+
+    {% if entry.stray %}
+    <div class="reply">
+      <div class="meta"><span>stray</span> <span>[reply]</span></div>
+      <p>{{ entry.stray }}</p>
+    </div>
+    {% endif %}
+
+    <a class="u-url" href="https://straysignals.dev/transmissions/{{ entry.id }}/" hidden></a>
+    <a class="p-author h-card" href="https://straysignals.dev" hidden><span class="p-name">operator</span></a>
+    <time class="dt-published" datetime="{{ entry.date }}" hidden>{{ entry.date }}</time>
+
+    <div class="back">
+      <a href="/transmissions/">← all transmissions</a> · <a href="/signal.xml">signal.xml</a> · <a href="/">straysignals.dev</a>
+    </div>
+
+    <script type="module">
+      import { mountRedacted } from '/shared/redacted.js';
+      mountRedacted();
+    </script>
+  </article>
+  {% else %}
   <article class="h-entry">
 
     <div class="meta">
@@ -67,5 +112,6 @@ permalink: "/transmissions/{{ entry.id }}/"
     </div>
 
   </article>
+  {% endif %}
 </body>
 </html>

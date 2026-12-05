@@ -27,7 +27,7 @@ const filesystem = {
           type: 'file',
           kind: 'log',
           description: "stray's drift log",
-          src: 'root/transmissions/log.json',
+          src: '/transmissions/feed.json',
         },
       },
     },

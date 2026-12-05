@@ -15,6 +15,11 @@ const ENTITIES = {
 
     return `${bio}\n\n${card}`;
   },
+  operator: () => [
+    'operator. the one on the other side of the glass.',
+    'keeps the machine running. writes the long transmissions.',
+    'name on file: ▓▓▓▓▓▓',
+  ].join('\n'),
 };
 
 export default {

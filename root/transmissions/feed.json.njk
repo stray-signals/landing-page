@@ -1,0 +1,23 @@
+---
+permalink: /transmissions/feed.json
+eleventyExcludeFromCollections: true
+---
+{% set sorted = transmissions | sort(true, false, 'date') -%}
+[
+{%- for e in sorted %}
+  {
+    "id": {{ e.id | json | safe }},
+    "type": {{ e.type | json | safe }},
+    "date": {{ e.date | json | safe }}
+    {%- if e.title %},
+    "title": {{ e.title | json | safe }}{% endif %}
+    {%- if e.target %},
+    "target": {{ e.target | json | safe }}{% endif %}
+    {%- if e.url %},
+    "url": {{ e.url | json | safe }}{% endif %},
+    "copy": {{ (e.excerpt if e.type == 'log' else e.copy) | json | safe }}
+    {%- if e.signal_status %},
+    "signal_status": {{ e.signal_status | json | safe }}{% endif %}
+  }{% if not loop.last %},{% endif %}
+{%- endfor %}
+]

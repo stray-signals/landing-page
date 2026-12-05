@@ -2,6 +2,9 @@ import { getCwd, getNode } from '../terminal.fs.js';
 
 // log entry formatting
 export function formatLogEntry(e) {
+  if (e.type === 'log') {
+    return [`[${e.date}] [log] ${e.title}`, e.copy, `→ /transmissions/${e.id}/`].join('\n');
+  }
   const header = `[${e.date}] [${e.type}]${e.target ? ' ' + e.target : ''}`;
   const lines = [header, e.copy];
   if (e.url) {

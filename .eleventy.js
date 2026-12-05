@@ -6,6 +6,9 @@ module.exports = function(eleventyConfig) {
   });
 
 
+  // JSON-encode a value for embedding in generated .json templates
+  eleventyConfig.addFilter('json', (v) => JSON.stringify(v));
+
   // Static assets - copied straight through, no processing
   eleventyConfig.addPassthroughCopy("css");
   eleventyConfig.addPassthroughCopy("avatar");

@@ -1,7 +1,9 @@
 // Transmissions app: stray's log in a desktop window.
 // The full page is built by Eleventy at /transmissions/ (root/transmissions/index.njk).
 
-const LOG_URL = '/root/transmissions/log.json';
+import { redactedName } from '/shared/redacted.js';
+
+const LOG_URL = '/transmissions/feed.json';
 
 export async function loadTransmissions() {
   const res = await fetch(LOG_URL);
@@ -35,12 +37,22 @@ export async function mountTransmissions(bodyEl) {
   for (const entry of entries) {
     const item = el('li', 'tx-entry');
 
+    const isLog = entry.type === 'log';
     const meta = el('div', 'tx-meta');
     const date = el('a', null, `[${entry.date}]`);
     date.href = `/transmissions/${entry.id}/`;
-    meta.append(date, ` [${entry.type}]`);
+    meta.append(date, ` [${entry.type}] `);
+    meta.append(isLog ? redactedName() : el('span', null, 'stray'));
+    item.append(meta);
 
-    item.append(meta, el('div', 'tx-copy', entry.copy));
+    if (isLog) {
+      item.append(el('div', 'tx-title', entry.title), el('div', 'tx-copy', entry.copy));
+      const more = el('a', 'tx-more', '→ read the rest');
+      more.href = `/transmissions/${entry.id}/`;
+      item.append(more);
+    } else {
+      item.append(el('div', 'tx-copy', entry.copy));
+    }
 
     if (entry.url) {
       const target = el('div', 'tx-target', '→ ');
