@@ -120,21 +120,20 @@ function doodleAt(t) {
   while (u > lens[i]) { u -= lens[i]; i++; }
   return { pts: DOODLES[i], u };
 }
-// a pencil whose tip sits at (tx, ty) and whose body runs down-right
-export function pencil(g, tx, ty) {
-  px(g, tx, ty, 1);                                                  // lead
-  for (let i = 1; i <= 2; i++) { px(g, tx + i, ty + i, 2); if (i === 2) px(g, tx + i + 1, ty + i, 2); }   // sharpened cone
-  for (let i = 3; i <= 8; i++) { px(g, tx + i, ty + i, 3); px(g, tx + i + 1, ty + i, 3); }               // amber body
-  px(g, tx + 9, ty + 9, 1); px(g, tx + 10, ty + 9, 1);                // eraser cap
+// a pencil whose tip sits at (tx, ty); the body runs up and away to side dx (-1 left, 1 right)
+export function pencil(g, tx, ty, dx = -1) {
+  px(g, tx, ty, 1);                                                                   // lead
+  for (let i = 1; i <= 2; i++) { px(g, tx + dx * i, ty - i, 2); if (i === 2) px(g, tx + dx * (i + 1), ty - i, 2); } // sharpened cone
+  for (let i = 3; i <= 8; i++) { px(g, tx + dx * i, ty - i, 3); px(g, tx + dx * (i + 1), ty - i, 3); }             // amber body
+  px(g, tx + dx * 9, ty - 9, 1); px(g, tx + dx * 10, ty - 9, 1);                         // eraser cap
 }
-export function drawDoodle(g, t, ox, oy, handFn) {
+export function drawDoodle(g, t, ox, oy, handFn, dx = -1) {
   const { pts, u } = doodleAt(t), n = Math.floor(u * DRAW_RATE);
   const drawing = n < pts.length, fading = u > pts.length / DRAW_RATE + HOLD;
   pts.slice(0, Math.min(n, pts.length)).forEach(([x, y]) => px(g, ox + x, oy + y, fading ? 2 : 3));
-  const [lx, ly] = drawing ? pts[n] : [5, 6];                         // tip on the pixel he's placing, else rest below-right
-  const tx = ox + lx + (drawing ? 0 : 1), ty = oy + ly + (drawing ? 0 : 1);
-  handFn(tx + 5, ty + 6);
-  pencil(g, tx, ty);
+  const [tx, ty] = drawing ? [ox + pts[n][0], oy + pts[n][1]] : [ox + (dx < 0 ? -1 : 5), oy - 1];  // tip on the pixel he's placing
+  handFn(tx + dx * 5, ty - 6);
+  pencil(g, tx, ty, dx);
 }
 
 // floating hands: no arms, they hover beside him and flicker like the rest of him
@@ -147,7 +146,7 @@ export function hands(g, st, t, cx, cy) {
   const S = 22, c = st.ctx, b = Math.round(Math.sin(t * 2.4 + 1));
   const j = () => (c === 'unknown' && Math.random() < .3 ? (Math.random() < .5 ? -2 : 2) : 0);
   if (c === 'reading') { hand(g, cx - 8, cy + 12); hand(g, cx + 8, cy + 12); }
-  else if (c === 'palette') { hand(g, cx - S, cy + 6 + b); }   // the other hand holds the pencil (drawDoodle)
+  else if (c === 'palette') { hand(g, cx + S, cy + 6 + b); }   // his right hand holds the pencil (drawDoodle)
   else if (c === 'poked') { hand(g, cx - S - 1, cy - 7); hand(g, cx + S + 1, cy - 7); }
   else if (c === 'deep') { hand(g, cx - S + 3, cy + 10, 2); hand(g, cx + S - 3, cy + 10, 2); }
   else if (c === 'freq') { const k = Math.round(beat(t) * 2); hand(g, cx - S, cy + 4 - k); hand(g, cx + S, cy + 4 - k); }
@@ -170,12 +169,13 @@ export function drawStray(g, st, t, opts = {}) {
   switch (st.ctx) {
     case 'freq': notes(g, t, cx, cy - 12, 18); break;
     case 'reading': paper(g, cx, cy + 7, 14, 10); break;
-    case 'palette': drawDoodle(g, t, cx + 15, cy - 21, (x, y) => hand(g, x, y)); break;
+    case 'palette': drawDoodle(g, t, cx - 9, cy + 19, (x, y) => hand(g, x, y)); break;
     case 'poked': steam(g, t, cx + 20, cy - 22); break;
     case 'deep': zzz(g, t, cx + 13, cy - 17); break;
   }
   hands(g, st, t, cx, cy);
   const mouth = st.mouth === 'talk' ? (Math.sin(t * 14) > 0 ? 'open' : 'flat') : st.mouth;
-  face(g, cx, cy + 1, 1, { ...st, mouth });
+  const look = st.ctx === 'palette' ? { gx: -1, gy: 1 } : {};   // watching what he draws
+  face(g, cx, cy + 1, 1, { ...st, ...look, mouth });
   return g;
 }
