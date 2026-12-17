@@ -1,4 +1,5 @@
-import { showExpression, showFace } from './expressions/expression.builder.js';
+import { showExpression, showFace } from './ember/ember.js';
+import './ember/context.js';
 import { getTimeBlock } from '../scripts/time.js';
 import { INTERACTIONS, INTERACTION_MAP } from './interactions/index.js';
 import { initGaze } from './gaze.js';

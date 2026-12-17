@@ -5,7 +5,7 @@
   "scripts": {
     "build": "eleventy && node build/cache-bust.mjs",
     "serve": "eleventy --serve",
-    "test": "node tools/pixel/pixel.core.check.mjs && node tools/pixel/pixel.convert.check.mjs",
+    "test": "node tools/pixel/pixel.core.check.mjs && node tools/pixel/pixel.convert.check.mjs && node avatar/ember/ember.check.mjs",
     "scores": "node build/scores.mjs"
   },
   "devDependencies": {

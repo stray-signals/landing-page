@@ -14,6 +14,10 @@ const TRACKS = [
 let audio = null;
 let currentTrack = null;
 
+function announce(playing) {
+  document.dispatchEvent(new CustomEvent('player:change', { detail: { playing } }));
+}
+
 export function getTrack(trackId) {
   return trackId ? TRACKS.find(t => t.id === trackId) ?? null : TRACKS[0];
 }
@@ -26,6 +30,7 @@ export function play(trackId) {
   if (currentTrack?.id === track.id && audio) {
     if (audio.paused) {
       audio.play().catch(() => {});
+      announce(true);
       return { status: 'resumed', track };
     }
     return { status: 'already_playing', track };
@@ -36,7 +41,10 @@ export function play(trackId) {
   audio = new Audio(track.src);
   audio.loop = track.loop;
   currentTrack = track;
+  audio.addEventListener('pause', () => announce(false));
+  audio.addEventListener('ended', () => announce(false));
   audio.play().catch(() => {});
+  announce(true);
   return { status: 'playing', track };
 }
 
@@ -46,6 +54,7 @@ export function stop() {
     audio.currentTime = 0;
     audio = null;
     currentTrack = null;
+    announce(false);
     return true;
   }
   return false;
