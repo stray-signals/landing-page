@@ -16,10 +16,6 @@ export function paper(g, cx, y, w = 14, h = 10) {
   rect(g, x, y, w, h, 0); box(g, x, y, w, h, 1);
   for (let r = 2; r < h - 2; r += 2) rect(g, x + 2, y + r, w - 4 - (r % 4 ? 3 : 0), 1, 2);
 }
-export function brush(g, hx, hy, t) {
-  line(g, hx, hy, hx + 6, hy - 9, 1); rect(g, hx + 6, hy - 12, 2, 3, 3);
-  const p = (t * .8) % 1; px(g, hx + 7, hy - 8 + p * 12, p > .7 ? 2 : 3);
-}
 export function steam(g, t, x, y) { stamp(g, (t * 4 | 0) % 2 ? 'hash' : 'bang', x, y, 1); }
 
 export const beat = t => Math.pow(Math.max(0, Math.sin(t * 6.283 * 1.8)), 4);
@@ -105,6 +101,58 @@ export function tear(g, y0, y1) {
 const CFG = { arcs: 2, motes: true, drop: .22, amp: 1.15, tear: true };
 
 // st: { eyes, mouth, gx, gy, ctx }; opts.reduced disables shake and tear.
+// pixel doodles he draws in the air, one pixel at a time, then rotates to the next
+const DOODLES = [
+  ['.@.@.', '@@@@@', '@@@@@', '.@@@.', '..@..'],            // heart
+  ['..@..', '.@@@.', '@@@@@', '.@@@.', '.@.@.'],            // star
+  ['...@@', '..@@.', '.@@@@', '..@@.', '.@@..', '@@...'],  // bolt
+  ['..@..', '.@.@.', '@.@.@', '.@.@.', '..@..'],            // stray (diamond with eyes)
+  ['.@@@.', '@@@@@', '@.@.@', '@@@@@', '@.@.@'],            // ghost
+  ['..@@@', '..@.@', '..@..', '@@@..', '@@@..'],            // note
+].map(rows => {
+  const pts = []; rows.forEach((r, y) => [...r].forEach((c, x) => c === '@' && pts.push([x, y])));
+  return pts.sort((a, b) => (a[1] - b[1]) || (a[0] - b[0]));
+});
+const DRAW_RATE = 5, HOLD = 1.6, FADE = .5;
+function doodleAt(t) {
+  const lens = DOODLES.map(d => d.length / DRAW_RATE + HOLD + FADE), total = lens.reduce((a, b) => a + b, 0);
+  let u = t % total, i = 0;
+  while (u > lens[i]) { u -= lens[i]; i++; }
+  return { pts: DOODLES[i], u };
+}
+// a pencil whose tip sits at (tx, ty) and whose body runs down-right
+export function pencil(g, tx, ty) {
+  px(g, tx, ty, 1);                                                  // lead
+  for (let i = 1; i <= 2; i++) { px(g, tx + i, ty + i, 2); if (i === 2) px(g, tx + i + 1, ty + i, 2); }   // sharpened cone
+  for (let i = 3; i <= 8; i++) { px(g, tx + i, ty + i, 3); px(g, tx + i + 1, ty + i, 3); }               // amber body
+  px(g, tx + 9, ty + 9, 1); px(g, tx + 10, ty + 9, 1);                // eraser cap
+}
+export function drawDoodle(g, t, ox, oy, handFn) {
+  const { pts, u } = doodleAt(t), n = Math.floor(u * DRAW_RATE);
+  const drawing = n < pts.length, fading = u > pts.length / DRAW_RATE + HOLD;
+  pts.slice(0, Math.min(n, pts.length)).forEach(([x, y]) => px(g, ox + x, oy + y, fading ? 2 : 3));
+  const [lx, ly] = drawing ? pts[n] : [5, 6];                         // tip on the pixel he's placing, else rest below-right
+  const tx = ox + lx + (drawing ? 0 : 1), ty = oy + ly + (drawing ? 0 : 1);
+  handFn(tx + 5, ty + 6);
+  pencil(g, tx, ty);
+}
+
+// floating hands: no arms, they hover beside him and flicker like the rest of him
+const HAND = ['.@@.', '@@@@', '.@@.'];
+function hand(g, x, y, v = 1) {
+  if (v === 1 && Math.random() < .1) v = 2;
+  HAND.forEach((r, j) => [...r].forEach((c, i) => c === '@' && px(g, x - 2 + i, y - 1 + j, v)));
+}
+export function hands(g, st, t, cx, cy) {
+  const S = 22, c = st.ctx, b = Math.round(Math.sin(t * 2.4 + 1));
+  const j = () => (c === 'unknown' && Math.random() < .3 ? (Math.random() < .5 ? -2 : 2) : 0);
+  if (c === 'reading') { hand(g, cx - 8, cy + 12); hand(g, cx + 8, cy + 12); }
+  else if (c === 'palette') { hand(g, cx - S, cy + 6 + b); }   // the other hand holds the pencil (drawDoodle)
+  else if (c === 'poked') { hand(g, cx - S - 1, cy - 7); hand(g, cx + S + 1, cy - 7); }
+  else if (c === 'deep') { hand(g, cx - S + 3, cy + 10, 2); hand(g, cx + S - 3, cy + 10, 2); }
+  else if (c === 'freq') { const k = Math.round(beat(t) * 2); hand(g, cx - S, cy + 4 - k); hand(g, cx + S, cy + 4 - k); }
+  else { const w = c === 'talking' ? Math.round(Math.sin(t * 9) * 2) : 0; hand(g, cx - S + j(), cy + 5 + b); hand(g, cx + S + j(), cy + 5 - b - w); }
+}
 export function drawStray(g, st, t, opts = {}) {
   g.fill(0);
   const sleep = st.ctx === 'deep', fq = st.ctx === 'freq';
@@ -122,10 +170,11 @@ export function drawStray(g, st, t, opts = {}) {
   switch (st.ctx) {
     case 'freq': notes(g, t, cx, cy - 12, 18); break;
     case 'reading': paper(g, cx, cy + 7, 14, 10); break;
-    case 'palette': brush(g, cx + 20, cy, t); break;
+    case 'palette': drawDoodle(g, t, cx + 15, cy - 21, (x, y) => hand(g, x, y)); break;
     case 'poked': steam(g, t, cx + 20, cy - 22); break;
     case 'deep': zzz(g, t, cx + 13, cy - 17); break;
   }
+  hands(g, st, t, cx, cy);
   const mouth = st.mouth === 'talk' ? (Math.sin(t * 14) > 0 ? 'open' : 'flat') : st.mouth;
   face(g, cx, cy + 1, 1, { ...st, mouth });
   return g;
