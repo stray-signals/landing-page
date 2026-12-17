@@ -272,9 +272,8 @@
 </script>
 
 <script type="module">
-  import { getEyes } from '/avatar/expressions/eyes.js';
-  import { getMouth } from '/avatar/expressions/mouths.js';
-  import { getFace } from '/avatar/expressions/fullFace.js';
+  import { W as GW, grid } from '/avatar/ember/raster.js';
+  import { drawStray } from '/avatar/ember/body.js';
 
   const COLS = 64, ROWS = 32, PAD = 2;
   const GC = COLS + PAD * 2, GR = ROWS + PAD * 2 + 1;
@@ -282,27 +281,33 @@
   const rnd = s => s[Math.floor(Math.random() * s.length)];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // one face per state: grids of '.', '@', '%'
-  const faceOf = (eyes, mouth) => [...getEyes(eyes, 0, 0, false), ...getMouth(mouth, 0)];
+  // one mood per state; stray's 64x64 grid is folded to 64x32 rows, since a glyph is about twice as tall as wide
   const STATES = {
-    static: { sig: 0.22, grid: faceOf('glitched', 'open'), label: 'stray, barely visible in the static' },
-    clearing: { sig: 0.55, grid: faceOf('wozzy', 'flat'), label: 'stray, coming through' },
-    tower: { sig: 0.82, grid: getFace('question'), label: 'stray, almost clear' },
-    home: { sig: 1, grid: faceOf('normal', 'flat'), label: 'stray, clear' },
+    static: { sig: 0.22, st: { eyes: 'glitch', mouth: 'open', ctx: 'unknown' }, label: 'stray, barely visible in the static' },
+    clearing: { sig: 0.55, st: { eyes: 'wozzy', mouth: 'flat', ctx: 'idle' }, label: 'stray, coming through' },
+    tower: { sig: 0.82, st: { eyes: 'skeptical', mouth: 'flat', ctx: 'idle' }, label: 'stray, almost clear' },
+    home: { sig: 1, st: { eyes: 'normal', mouth: 'flat', ctx: 'idle' }, label: 'stray, clear' },
   };
-  for (const st of Object.values(STATES)) {
-    st.cells = [];
+  const g = grid();
+  const glyphs = Array.from({ length: COLS * ROWS }, () => rnd(DENSE));
+  let cells = [];
+  function sample(t) {
+    drawStray(g, state.st, t, { reduced: reduce });
+    cells = [];
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
-        const c = st.grid[y]?.[x];
-        if (c !== '@' && c !== '%') continue;
-        st.cells.push({ x, y, half: c === '%', ch: rnd(c === '%' ? MID : DENSE) });
+        const a = g[(y * 2) * GW + x], b = g[(y * 2 + 1) * GW + x];
+        const v = a === 1 || b === 1 ? 1 : a === 3 || b === 3 ? 3 : a || b;
+        if (!v) continue;
+        const i = y * COLS + x;
+        if (Math.random() < 0.03) glyphs[i] = rnd(v === 2 ? MID : DENSE);
+        cells.push({ x, y, v, ch: v === 2 && DENSE.includes(glyphs[i]) ? rnd(MID) : glyphs[i] });
       }
     }
   }
 
   // colours; a theme picked on the main site can set the bright glyphs
-  const COL = { hi: '#b8ffa0', mid: '#8fdf5a', lo: '#3b6132', ghost: '#1f3320' };
+  const COL = { hi: '#b8ffa0', mid: '#8fdf5a', lo: '#3b6132', ghost: '#1f3320', warm: '#ffb347' };
   try {
     const theme = JSON.parse(sessionStorage.getItem('stray_theme') || 'null');
     if (theme && typeof theme['--color-primary'] === 'string') COL.hi = theme['--color-primary'];
@@ -345,20 +350,21 @@
       }
     }
     // stray
-    for (const c of state.cells) {
-      if (Math.random() < 0.03) c.ch = rnd(c.half ? MID : DENSE);
+    for (const c of cells) {
       if (Math.random() > s + 0.05) continue;
       const gy = c.y + PAD;
-      ctx.fillStyle = c.half ? COL.lo : COL.hi;
+      ctx.fillStyle = c.v === 2 ? COL.lo : c.v === 3 ? COL.warm : COL.hi;
       ctx.fillText(c.ch, (c.x + PAD + offs[gy] + 0.5) * cw, gy * ch);
     }
   }
 
   // animation loop; paused while the tab is hidden
   let raf = 0;
-  function frame() {
+  // stray's body moves at ~11 fps like on the main page; the signal eases every frame
+  let last = 0;
+  function frame(now) {
     sig += (state.sig - sig) * 0.04;
-    draw();
+    if (now - last > 90) { sample(now / 1000); draw(); last = now; }
     raf = requestAnimationFrame(frame);
   }
   function start() {
@@ -378,10 +384,12 @@
     can.setAttribute('aria-label', state.label);
     if (reduce) {
       sig = state.sig;
+      sample(0);
       draw();
     }
   });
 
+  sample(0);
   fit();
   start();
 </script>
