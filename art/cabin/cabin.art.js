@@ -1,7 +1,7 @@
 // Cabin: a cabin in snowy woods, the Blue Ridge behind it, drawn as pixel art.
 // Things to do in it: stir the chimney smoke, brush snow off the pines (or throw a snowball),
-// walk footprints into the snow, switch the windows on and off, feed the fire, call up an
-// aurora from the sky, and startle whatever wanders through the clearing.
+// walk footprints into the snow, switch the windows on and off, feed the fire, send a
+// shooting star across the sky, and startle whatever wanders through the clearing.
 // mountCabin(container, { mode }) -> { destroy }
 import { ensureCss } from '/shared/dom.js';
 import { isOnScreen } from '/shared/screen.js';
@@ -25,7 +25,7 @@ const TIMES = [
     treeNear: { needles: '#0f1433', snow: '#d9e0f5', trunk: '#2a1d22' },
     ground: ['#9aa4d4', '#aeb7e0', '#c1c9ea', '#d2d8f1', '#e1e6f8'],
     shade: '#8f99cb', print: [92, 102, 162],
-    light: 'moon', stars: 1, aurora: 1, shooting: 1,
+    light: 'moon', stars: 1, shooting: 1,
     smoke: [190, 198, 232], flake: '#f4f6ff', flakeFar: 'rgba(220,226,250,0.6)',
   },
   {
@@ -43,7 +43,7 @@ const TIMES = [
     treeNear: { needles: '#1a1636', snow: '#e6cfe0', trunk: '#2a1d22' },
     ground: ['#a88fb8', '#bba0c4', '#ceb3cc', '#dfc6d4', '#eed8dc'],
     shade: '#9580ad', print: [120, 96, 150],
-    light: 'sun', stars: 0.35, aurora: 0.5, shooting: 0.3,
+    light: 'sun', stars: 0.35, shooting: 0.3,
     smoke: [220, 190, 210], flake: '#fff0f4', flakeFar: 'rgba(255,225,235,0.6)',
   },
   {
@@ -61,7 +61,7 @@ const TIMES = [
     treeNear: { needles: '#1c2a4a', snow: '#f2f5fc', trunk: '#3a2a24' },
     ground: ['#bcc8e6', '#cdd7ee', '#dde4f4', '#e9eef9', '#f5f7fd'],
     shade: '#a3b1d8', print: [130, 146, 200],
-    light: 'pale moon', stars: 0, aurora: 0, shooting: 0,
+    light: 'pale moon', stars: 0, shooting: 0,
     smoke: [230, 232, 245], flake: '#ffffff', flakeFar: 'rgba(255,255,255,0.7)',
   },
 ];
@@ -176,7 +176,6 @@ export function mountCabin(container, { mode = 'window' } = {}) {
   let snowball = null;            // { sx, sy, tx, ty, p }
   let critter = null, critterClock = 420;
   let shoot = null;
-  const aurora = { a: 0, until: -1 };
   let fade = null;                // the old picture, fading out after a time-of-day change
   let raf = 0, idleTimer = 0, last = 0, smokeClock = 0;
 
@@ -514,8 +513,10 @@ export function mountCabin(container, { mode = 'window' } = {}) {
   }
 
   function skyClick(x, y) {
-    if (theme().aurora > 0) {
-      aurora.until = t + 18;
+    if (theme().shooting > 0) {
+      // a shooting star streaks away from where you clicked
+      const dir = x < w / 2 ? 1 : -1;
+      shoot = { x, y, dx: dir, dy: 0.4, a: 1 };
     } else {
       // dawn: a few birds lift off and cross the sky
       const dir = x < w / 2 ? 1 : -1;
@@ -573,27 +574,6 @@ export function mountCabin(container, { mode = 'window' } = {}) {
     }
   }
 
-  function drawAurora() {
-    const a = aurora.a * theme().aurora;
-    if (a <= 0.01) return;
-    bx.globalCompositeOperation = 'lighter';
-    const bands = [[80, 255, 170], [60, 180, 255]];
-    bands.forEach((rgb, band) => {
-      for (let x = 0; x < w; x++) {
-        const u = x / w;
-        const y0 = h * (0.1 + band * 0.05) + Math.sin(u * 6 + t * 0.5 + band) * 5 + Math.sin(u * 13 - t * 0.8) * 2;
-        const len = 12 + Math.sin(u * 5 + t * 0.7 + band * 2) * 6;
-        const glow = a * (0.5 + 0.5 * Math.sin(u * 9 + t * 1.2 + band));
-        for (let k = 0; k < 4; k++) {
-          bx.fillStyle = rgba(rgb, glow * 0.09);
-          const hh = len * (1 - k * 0.22);
-          bx.fillRect(x, Math.round(y0 + len - hh), 1, Math.round(hh));
-        }
-      }
-    });
-    bx.globalCompositeOperation = 'source-over';
-  }
-
   function drawCritter() {
     const c = critter;
     if (!c) return;
@@ -638,8 +618,6 @@ export function mountCabin(container, { mode = 'window' } = {}) {
         bx.fillRect(Math.round(shoot.x - shoot.dx * k * 1.5), Math.round(shoot.y - shoot.dy * k * 1.5), 1, 1);
       }
     }
-
-    drawAurora();
 
     for (const c of clouds) {
       const cx = Math.round(c.x);
@@ -800,8 +778,6 @@ export function mountCabin(container, { mode = 'window' } = {}) {
       if (shoot.a <= 0) shoot = null;
     }
 
-    const auroraTarget = t < aurora.until ? 1 : 0;
-    aurora.a += Math.sign(auroraTarget - aurora.a) * Math.min(Math.abs(auroraTarget - aurora.a), 0.006 * f);
 
     for (const b of birds) { b.x += b.dir * b.speed * f; b.y += Math.sin(t * 3 + b.phase) * 0.03 * f; }
     birds = birds.filter(b => b.x > -20 && b.x < w + 20);
