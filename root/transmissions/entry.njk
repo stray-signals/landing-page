@@ -41,6 +41,23 @@ permalink: "/transmissions/{{ entry.id }}/"
     .reply { margin-top: 2rem; padding: 0.9rem 1rem; border-left: 2px solid #6cb03e; background: #0a120a; }
     .reply p { margin: 0; font-size: 0.95rem; }
     .redacted { color: #b8ffa0; cursor: help; white-space: nowrap; text-decoration: underline dotted; text-underline-offset: 3px; }
+    /* [bracketed] passages: a bar until hovered, focused or tapped */
+    .censor { background: #b8ffa0; color: transparent; cursor: help; border-radius: 1px;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 2px;
+      transition: background-color .25s, color .25s; }
+    .censor * { color: inherit; background: none; border-color: transparent; }
+    .censor.open { background: #0a120a; color: #b8ffa0; box-shadow: inset 2px 0 #6cb03e;
+      animation: decensor .32s steps(1) both; }
+    /* a burst of static as the bar lifts; colours only, so nothing reflows */
+    @keyframes decensor {
+      0%   { background: #6cb03e; color: transparent; }
+      25%  { background: #0a120a; color: #3b6132; }
+      50%  { background: #2f4f2f; color: transparent; }
+      75%  { background: #0a120a; color: #6cb03e; }
+      100% { background: #0a120a; color: #b8ffa0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .censor.open { animation: none; } }
+    .censor:focus-visible { outline: 1px dotted #6cb03e; outline-offset: 2px; }
     .back { margin-top: 3rem; font-size: 0.85rem; color: #3b6132; }
     .back a { color: #6cb03e; }
   </style>
@@ -76,7 +93,9 @@ permalink: "/transmissions/{{ entry.id }}/"
 
     <script type="module">
       import { mountRedacted } from '/shared/redacted.js';
+      import { mountCensored } from '/shared/censor.js';
       mountRedacted();
+      mountCensored();
     </script>
   </article>
   {% else %}

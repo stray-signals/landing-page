@@ -6,6 +6,29 @@ const matter = require('gray-matter');
 const MarkdownIt = require('markdown-it');
 
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+
+// [bracketed text] that isn't a link renders censored: <span class="censor">,
+// a bar that decodes on hover/focus/tap (shared/censor.js). Runs after the
+// link rule, so real links win; code spans and blocks never reach it.
+md.inline.ruler.after('link', 'censor', (state, silent) => {
+  if (state.src.charCodeAt(state.pos) !== 0x5B /* [ */) return false;
+  const end = state.md.helpers.parseLinkLabel(state, state.pos, false);
+  if (end < 0 || end === state.pos + 1) return false;
+  if (!silent) {
+    const open = state.push('censor_open', 'span', 1);
+    open.attrSet('class', 'censor');
+    open.attrSet('tabindex', '0');
+    const oldPos = state.pos, oldMax = state.posMax;
+    state.pos = oldPos + 1;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.pos = oldPos;
+    state.posMax = oldMax;
+    state.push('censor_close', 'span', -1);
+  }
+  state.pos = end + 1;
+  return true;
+});
 const ROOT = path.join(__dirname, '..', 'root', 'transmissions');
 
 // date may come back from YAML as a Date or a string
@@ -20,6 +43,7 @@ function makeExcerpt(src) {
   const text = first
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[[^\]]*\]/g, '▓▓▓▓▓▓')
     .replace(/[*_#>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

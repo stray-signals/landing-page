@@ -9,6 +9,10 @@ module.exports = function(eleventyConfig) {
   // JSON-encode a value for embedding in generated .json templates
   eleventyConfig.addFilter('json', (v) => JSON.stringify(v));
 
+  // Log posts are .md read by _data/transmissions.js, not templates, so the
+  // dev server doesn't see edits to them unless told to watch the folder
+  eleventyConfig.addWatchTarget("root/transmissions/posts/");
+
   // Static assets - copied straight through, no processing
   eleventyConfig.addPassthroughCopy("css");
   eleventyConfig.addPassthroughCopy("avatar");

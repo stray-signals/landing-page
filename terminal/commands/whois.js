@@ -16,10 +16,33 @@ const ENTITIES = {
     return `${bio}\n\n${card}`;
   },
   operator: () => [
-    'operator. the one on the other side of the glass.',
+    'the operator. the one on the other side of the glass.',
     'keeps the machine running. writes the long transmissions.',
     'name on file: ▓▓▓▓▓▓',
   ].join('\n'),
+  photographer: () => [
+    "the photographer. the operator's favourite client. also his only one.",
+    "takes pictures of other people's kids for a living. pigeonhole exists because of her.",
+    'files bug reports in person. usually over dinner. they get fixed fast.',
+    'name on file: ▓▓▓▓▓▓. the operator says releasing it is above his pay grade.',
+  ].join('\n'),
+  child: () => [
+    'the child. smallest entity on file. roam is being built for him.',
+    'known on the local frequencies as little fox.',
+    'photographs everything. then tells you a story about each one.',
+    'clearance level: snacks.',
+    "name on file: ▓▓▓▓▓▓. he'll tell you himself when he's ready.",
+  ].join('\n'),
+};
+
+// other names people might type; they aren't listed
+const ALIASES = {
+  client: 'photographer',
+  'key consumer': 'photographer',
+  kid: 'child',
+  son: 'child',
+  'little fox': 'child',
+  fox: 'child',
 };
 
 export default {
@@ -30,7 +53,7 @@ export default {
     const target = args.trim().toLowerCase();
     if (!target) return `known entities: ${Object.keys(ENTITIES).join(', ')}\ntry "whois <name>".`;
 
-    const lookup = ENTITIES[target];
+    const lookup = ENTITIES[ALIASES[target] || target];
     if (!lookup)  return `whois: unknown entity "${target}".`;
 
     return lookup();
