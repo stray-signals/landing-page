@@ -12,8 +12,6 @@ const PALETTES = [
   [[120, 255, 240], [90, 255, 120], [255, 255, 160]],
 ];
 const SKY = '#070b1a';
-const RIDGE_FAR = '#141b38';
-const RIDGE_NEAR = '#0b1026';
 const WATER = '#050816';
 const SHORE = '#03050e';
 
@@ -25,22 +23,27 @@ const STAR_COUNT = 160;
 const BAND_STEP = 3;       // px between aurora columns
 const MAX_RIPPLES = 6;
 
+// Blue Ridge crests: old, worn-down mountains, so only slow rolling waves.
 function ridge(seed, base, amp) {
   const pts = [];
   for (let i = 0; i <= RIDGE_POINTS; i++) {
     const u = i / RIDGE_POINTS;
-    const wave = Math.sin(u * 7 + seed) * 0.5
-               + Math.sin(u * 17 + seed * 2) * 0.25
-               + Math.sin(u * 31 + seed * 3) * 0.12;
-    pts.push(base - amp * (wave + 0.6));
+    const wave = Math.sin(u * 5.2 + seed) * 0.55
+               + Math.sin(u * 9.7 + seed * 1.7) * 0.32
+               + Math.sin(u * 19 + seed * 2.3) * 0.1;
+    pts.push(base - amp * (wave * 0.5 + 0.5));
   }
   return pts;
 }
 
-// reflected: the ridge color mixed 70/30 with the water, opaque so it hides the aurora behind it
+// Far to near. Each ridge is darkest at its crest and hazes out toward the valley below,
+// which is what makes the layers read apart. All opaque, so they hide the aurora behind them.
+// reflected: the ridge mixed about 70/30 with the water.
 const RIDGES = [
-  { pts: ridge(4.1, 0.64, 0.13), color: RIDGE_FAR, reflected: '#10152e' },
-  { pts: ridge(1.3, 0.62, 0.22), color: RIDGE_NEAR, reflected: '#090e21' },
+  { pts: ridge(0.7, 0.44, 0.18), top: 0.26, crest: '#1f2850', haze: '#323d6e', reflected: '#181f3d' },
+  { pts: ridge(2.9, 0.51, 0.15), top: 0.36, crest: '#171e44', haze: '#252f5d', reflected: '#121833' },
+  { pts: ridge(5.3, 0.57, 0.12), top: 0.45, crest: '#0f1536', haze: '#1b234b', reflected: '#0d1229' },
+  { pts: ridge(8.1, 0.625, 0.08), top: 0.545, crest: '#090d28', haze: '#121939', reflected: '#080c20' },
 ];
 
 // The near shore runs from the left edge down to the bottom; x and y are fractions.
@@ -107,8 +110,11 @@ export function mountAurora(container, { mode = 'window' } = {}) {
   }
 
   function drawRidges() {
-    for (const { pts, color } of RIDGES) {
-      ctx.fillStyle = color;
+    for (const { pts, top, crest, haze } of RIDGES) {
+      const fill = ctx.createLinearGradient(0, H * top, 0, H * HORIZON);
+      fill.addColorStop(0, crest);
+      fill.addColorStop(1, haze);
+      ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.moveTo(0, H * HORIZON);
       pts.forEach((v, i) => ctx.lineTo(i / RIDGE_POINTS * W, v * H));

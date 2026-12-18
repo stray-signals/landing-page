@@ -1,0 +1,38 @@
+.cabin-art {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  background: var(--color-bg);
+  font-family: 'Courier New', 'Fira Code', monospace;
+  font-size: 13px;
+}
+.cabin-art *, .cabin-art *::before, .cabin-art *::after { box-sizing: border-box; }
+
+.cb-scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: crosshair;
+  image-rendering: pixelated;
+}
+
+.cb-controls {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.cb-btn {
+  background: transparent;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  padding: 4px 10px;
+  font: inherit;
+  cursor: pointer;
+}
+.cb-btn:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
+.cb-btn:focus-visible { outline: 2px solid var(--color-accent-hi); outline-offset: 2px; }

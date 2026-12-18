@@ -52,4 +52,13 @@ export const APPS = {
     description: 'northern lights over a lake',
     mount: (bodyEl) => import('/art/aurora/aurora.art.js').then(m => m.mountAurora(bodyEl, { mode: 'window' })),
   },
+  cabin: {
+    id: 'cabin',
+    folder: 'art',
+    windowId: 'win-cabin',
+    title: 'cabin',
+    pageUrl: '/art/cabin/',
+    description: 'a cabin in the snowy woods',
+    mount: (bodyEl) => import('/art/cabin/cabin.art.js').then(m => m.mountCabin(bodyEl, { mode: 'window' })),
+  },
 };

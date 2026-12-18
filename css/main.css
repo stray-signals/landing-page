@@ -222,6 +222,13 @@ body {
   height: clamp(380px, 60vh, 580px);
 }
 
+#win-cabin {
+  left: clamp(280px, 32vw, 540px);
+  top: max(44px, 8vh);
+  width: clamp(480px, 48vw, 780px);
+  height: clamp(400px, 62vh, 600px);
+}
+
 .app-body { height: 100%; overflow: hidden; color: var(--color-primary); }
 
 /* taskbar */
