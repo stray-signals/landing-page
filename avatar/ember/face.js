@@ -29,7 +29,8 @@ export function face(g, cx, cy, s, st) {
     case 'sleep': b(L, -1, 3, 1); b(R, -1, 3, 1); break;
     case 'happy': b(L, -3, 1, 1); b(L + 1, -4, 1, 1); b(L + 2, -3, 1, 1); b(R, -3, 1, 1); b(R + 1, -4, 1, 1); b(R + 2, -3, 1, 1); break;
     case 'glitch': for (let r = -5; r < 0; r++) { const o = Math.random() < .35 ? (Math.random() < .5 ? -2 : 2) : 0; b(L + o, r, 3, 1); b(R + o, r, 3, 1); } break;
-    case 'wozzy': b(L, -4, 3, 1); b(L, -2, 3, 1); b(L + 2, -3); b(R, -5, 3, 1); b(R, -3, 3, 1); b(R, -4); break;
+    // Lopsided and dizzy: left eye short and low, right eye raised, a stray pixel above each.
+    case 'wozzy': b(L, -3 + T, 3, 3); b(L + 2, -4 + T); b(R, -6 + T, 3, 5); b(R, -7 + T); break;
     default: b(L, -5 + T, 3, 5); b(R, -5 + T, 3, 5);
   }
   const m = st.mouth, M = 2 + T;
